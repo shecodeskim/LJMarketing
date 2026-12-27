@@ -730,10 +730,13 @@ async function initiateSubscription() {
 async function verifyTokenization(reference, userId, email) {
   try {
     // Verify the transaction with Paystack to get customer code and authorization code
+    // SECURITY NOTE: This should call a Supabase Edge Function instead of direct API call
+    // The Edge Function will use PAYSTACK_SECRET_KEY from environment variables
+    const PAYSTACK_SECRET_KEY = 'PAYSTACK_SECRET_KEY'; // Replace with Edge Function call
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
       method: 'GET',
       headers: {
-        'Authorization': 'Bearer sk_live_e888276f0c3cfc9a5dc931b78ec8970539f406c8', // Live secret key
+        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
         'Content-Type': 'application/json'
       }
     });
@@ -946,10 +949,13 @@ async function initiatePayment(productId, productName, amount) {
 async function verifyPayment(reference, productId, productName, amount, userId) {
   try {
     // Verify the transaction with Paystack
+    // SECURITY NOTE: This should call a Supabase Edge Function instead of direct API call
+    // The Edge Function will use PAYSTACK_SECRET_KEY from environment variables
+    const PAYSTACK_SECRET_KEY = 'PAYSTACK_SECRET_KEY'; // Replace with Edge Function call
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
       method: 'GET',
       headers: {
-        'Authorization': 'Bearer sk_live_e888276f0c3cfc9a5dc931b78ec8970539f406c8', // Live secret key
+        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
         'Content-Type': 'application/json'
       }
     });

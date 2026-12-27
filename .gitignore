@@ -3,6 +3,7 @@
 .env.local
 .env.production
 .env.example
+env_template.txt
 
 # Documents folder - contains sensitive information
 documents/
