@@ -7,6 +7,18 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!
 const RESEND_FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') || 'noreply@ljmarketingkenya.co.ke'
 
 serve(async (req) => {
+  // Handle CORS preflight request
+  if (req.method === 'OPTIONS') {
+    return new Response(null, {
+      status: 200,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+      }
+    })
+  }
+
   try {
     if (req.method !== 'POST') {
       return new Response('Method not allowed', { status: 405 })
@@ -15,7 +27,13 @@ serve(async (req) => {
     const { userId, productId, productName, userEmail } = await req.json()
 
     if (!userId || !productId || !productName || !userEmail) {
-      return new Response('Missing required fields', { status: 400 })
+      return new Response(JSON.stringify({ error: 'Missing required fields' }), { 
+        status: 400,
+        headers: { 
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        }
+      })
     }
 
     // Initialize Supabase client
@@ -29,21 +47,45 @@ serve(async (req) => {
       .single()
 
     if (productError || !product) {
-      return new Response('Product not found', { status: 404 })
+      console.error('Product not found:', productError)
+      return new Response(JSON.stringify({ error: 'Product not found', details: productError }), { 
+        status: 404,
+        headers: { 
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        }
+      })
     }
+
+    console.log('Product found:', product)
+
+    // Determine file path - use file_path from database or construct from product ID
+    const filePath = product.file_path || `${productId}.pdf`
+    console.log('File path:', filePath)
 
     // Generate signed URL for the file
     const { data: signedUrlData, error: signedUrlError } = await supabase
       .storage
-      .from('products')
-      .createSignedUrl(product.file_path || `${productId}.pdf`, 86400) // 24 hours expiry
+      .from('digital-products')
+      .createSignedUrl(filePath, 86400) // 24 hours expiry
 
     if (signedUrlError) {
       console.error('Error creating signed URL:', signedUrlError)
-      return new Response('Error generating download link', { status: 500 })
+      return new Response(JSON.stringify({ error: 'Error generating download link', details: signedUrlError.message }), { 
+        status: 500,
+        headers: { 
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        }
+      })
     }
 
+    console.log('Signed URL generated successfully')
+
     // Send email using Resend
+    console.log('Sending email to:', userEmail)
+    console.log('Using RESEND_FROM_EMAIL:', RESEND_FROM_EMAIL)
+    
     const emailResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -90,24 +132,40 @@ serve(async (req) => {
       })
     })
 
+    console.log('Email response status:', emailResponse.status)
+
     if (!emailResponse.ok) {
       const errorData = await emailResponse.json()
       console.error('Email send error:', errorData)
-      return new Response('Failed to send email', { status: 500 })
+      return new Response(JSON.stringify({ error: 'Failed to send email', details: errorData }), { 
+        status: 500,
+        headers: { 
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        }
+      })
     }
+
+    console.log('Email sent successfully')
 
     return new Response(JSON.stringify({ 
       success: true, 
       message: 'Product delivered successfully'
     }), {
-      headers: { 'Content-Type': 'application/json' }
+      headers: { 
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*'
+      }
     })
 
   } catch (error) {
     console.error('Deliver product error:', error)
     return new Response(JSON.stringify({ error: error.message }), { 
       status: 500,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { 
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*'
+      }
     })
   }
 })

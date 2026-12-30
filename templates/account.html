@@ -141,38 +141,64 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 24px;background:r
         </div>
 
         <div id="no-subscription">
-          <p style="margin-bottom:24px;color:var(--muted);font-size:14px;">Join Nairobi's most practical marketing community. Get weekly tips, live Q&A sessions, and exclusive resources.</p>
-          <button onclick="window.location.href='shop.html#membership'" class="btn-primary">Join Inner Circle →</button>
+          <div style="background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 100%);padding:28px;border-radius:12px;margin-bottom:24px;">
+            <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--gold);margin-bottom:12px;">Join Nairobi's Elite Marketing Community</h3>
+            <p style="color:rgba(250,250,248,0.85);font-size:14px;line-height:1.6;margin-bottom:20px;">
+              Get weekly marketing tips, live Q&A sessions with industry experts, exclusive resources, and connect with fellow business owners in Nairobi.
+            </p>
+            <div class="sub-features" style="margin-bottom:0;">
+              <div class="sub-feature" style="color:rgba(250,250,248,0.9);">Weekly marketing tips & strategies</div>
+              <div class="sub-feature" style="color:rgba(250,250,248,0.9);">Monthly live Q&A with CEO</div>
+              <div class="sub-feature" style="color:rgba(250,250,248,0.9);">Full resource vault access</div>
+              <div class="sub-feature" style="color:rgba(250,250,248,0.9);">Private community access</div>
+              <div class="sub-feature" style="color:rgba(250,250,248,0.9);">Exclusive member discounts</div>
+            </div>
+          </div>
+          <button onclick="window.location.href='shop.html#membership'" class="btn-primary" style="width:100%;">Subscribe for KES 2,999/month →</button>
         </div>
 
         <div id="active-subscription" style="display:none;">
-          <div class="sub-details">
-            <div class="sub-detail">
-              <span class="sub-detail-label">Plan</span>
-              <span class="sub-detail-value">Inner Circle Monthly</span>
+          <div style="background:rgba(26,92,53,0.1);padding:20px;border-radius:12px;margin-bottom:24px;border:1px solid rgba(26,92,53,0.2);">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+              <span style="font-size:24px;">✓</span>
+              <div>
+                <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--green);margin:0;">You're an Inner Circle Member</h3>
+                <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">Enjoy all exclusive benefits</p>
+              </div>
             </div>
-            <div class="sub-detail">
-              <span class="sub-detail-label">Price</span>
-              <span class="sub-detail-value">KES 1,000/month</span>
-            </div>
-            <div class="sub-detail">
-              <span class="sub-detail-label">Trial Ends</span>
-              <span class="sub-detail-value" id="trial-end">-</span>
-            </div>
-            <div class="sub-detail">
-              <span class="sub-detail-label">Next Billing</span>
-              <span class="sub-detail-value" id="next-billing">-</span>
+            <div class="sub-details" style="margin:0;">
+              <div class="sub-detail" style="background:white;">
+                <span class="sub-detail-label">Plan</span>
+                <span class="sub-detail-value">Inner Circle Monthly</span>
+              </div>
+              <div class="sub-detail" style="background:white;">
+                <span class="sub-detail-label">Price</span>
+                <span class="sub-detail-value">KES 2,999/month</span>
+              </div>
+              <div class="sub-detail" style="background:white;">
+                <span class="sub-detail-label">Status</span>
+                <span class="sub-detail-value" id="sub-status-text">Active</span>
+              </div>
+              <div class="sub-detail" style="background:white;">
+                <span class="sub-detail-label">Next Billing</span>
+                <span class="sub-detail-value" id="next-billing">-</span>
+              </div>
             </div>
           </div>
-          <div class="sub-features">
-            <div class="sub-feature">Weekly marketing tips</div>
-            <div class="sub-feature">Monthly live Q&A with CEO</div>
-            <div class="sub-feature">Full resource vault access</div>
-            <div class="sub-feature">Monthly trend reports</div>
-            <div class="sub-feature">Private community access</div>
-            <div class="sub-feature">Exclusive member discounts</div>
+          <button class="btn-outline" onclick="cancelSubscription()" style="width:100%;border-color:rgba(220,38,38,0.3);color:rgba(220,38,38,0.9);">Cancel Subscription</button>
+        </div>
+
+        <div id="canceled-subscription" style="display:none;">
+          <div style="background:rgba(107,104,96,0.1);padding:20px;border-radius:12px;margin-bottom:24px;border:1px solid rgba(107,104,96,0.2);">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+              <span style="font-size:24px;">○</span>
+              <div>
+                <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--muted);margin:0;">Subscription Cancelled</h3>
+                <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">You can re-subscribe anytime to regain access</p>
+              </div>
+            </div>
           </div>
-          <button class="btn-outline" onclick="cancelSubscription()">Cancel Subscription</button>
+          <button onclick="activatePaidSubscription()" class="btn-primary" style="width:100%;">Re-subscribe for KES 2,999/month →</button>
         </div>
       </div>
 
@@ -197,7 +223,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 24px;background:r
   
   // Paystack configuration
   const PAYSTACK_PUBLIC_KEY = 'pk_live_2f12fa0e5f2be3a5e8892ec26bc1fe9c8c948496'; // Live key
-  const SUBSCRIPTION_PLAN_CODE = 'PLN_wrjgnfluqygwv24'; // Paystack plan code for PAID subscription
+  const SUBSCRIPTION_PLAN_CODE = 'PLN_jfqkd8qc0xchmzv'; // Paystack plan code for Inner Circle (2999/month)
 
   async function loadAccount() {
     const loading = document.getElementById('loading');
@@ -235,8 +261,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 24px;background:r
       if (sub.status === 'active') {
         statusText = 'Active';
         statusClass = 'active';
+        document.getElementById('sub-status').textContent = 'Active';
+        document.getElementById('sub-status').className = 'sub-status active';
         document.getElementById('no-subscription').style.display = 'none';
         document.getElementById('active-subscription').style.display = 'block';
+        document.getElementById('canceled-subscription').style.display = 'none';
+        document.getElementById('sub-status-text').textContent = 'Active';
         
         if (sub.current_period_end) {
           document.getElementById('next-billing').textContent = new Date(sub.current_period_end).toLocaleDateString('en-KE', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -248,64 +278,54 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 24px;background:r
         if (trialEnd > now) {
           statusText = 'Free Trial';
           statusClass = 'active';
+          document.getElementById('sub-status').textContent = 'Free Trial';
+          document.getElementById('sub-status').className = 'sub-status active';
           document.getElementById('no-subscription').style.display = 'none';
           document.getElementById('active-subscription').style.display = 'block';
-          document.getElementById('trial-end').textContent = trialEnd.toLocaleDateString('en-KE', { month: 'long', day: 'numeric', year: 'numeric' });
+          document.getElementById('canceled-subscription').style.display = 'none';
+          document.getElementById('sub-status-text').textContent = 'Free Trial';
           
-          // Show upgrade button if trial is ending soon (less than 7 days)
-          const daysLeft = Math.ceil((trialEnd - now) / (1000 * 60 * 60 * 24));
-          if (daysLeft <= 7) {
-            const upgradeBtn = document.createElement('button');
-            upgradeBtn.className = 'btn-primary';
-            upgradeBtn.style.marginTop = '16px';
-            upgradeBtn.style.width = '100%';
-            upgradeBtn.textContent = `⚡ Upgrade to Paid (Trial ends in ${daysLeft} days)`;
-            upgradeBtn.onclick = () => activatePaidSubscription();
-            document.getElementById('active-subscription').appendChild(upgradeBtn);
+          if (sub.current_period_end) {
+            document.getElementById('next-billing').textContent = new Date(sub.current_period_end).toLocaleDateString('en-KE', { month: 'long', day: 'numeric', year: 'numeric' });
           }
         } else {
-          // Trial has ended - mark as expired
+          // Trial has ended - show as not subscribed
           statusText = 'Trial Ended';
           statusClass = 'inactive';
-          document.getElementById('no-subscription').style.display = 'none';
-          document.getElementById('active-subscription').style.display = 'block';
-          document.getElementById('trial-end').textContent = 'Trial ended';
-          document.getElementById('sub-status').textContent = 'Trial Ended';
+          document.getElementById('sub-status').textContent = 'Not Subscribed';
           document.getElementById('sub-status').className = 'sub-status inactive';
-          
-          // Show upgrade button
-          const upgradeBtn = document.createElement('button');
-          upgradeBtn.className = 'btn-primary';
-          upgradeBtn.style.marginTop = '16px';
-          upgradeBtn.style.width = '100%';
-          upgradeBtn.textContent = '⚡ Upgrade to Paid Subscription';
-          upgradeBtn.onclick = () => activatePaidSubscription();
-          document.getElementById('active-subscription').appendChild(upgradeBtn);
+          document.getElementById('no-subscription').style.display = 'block';
+          document.getElementById('active-subscription').style.display = 'none';
+          document.getElementById('canceled-subscription').style.display = 'none';
         }
       }
-      // Subscription is canceled or expired
-      else if (sub.status === 'canceled' || sub.status === 'past_due' || sub.status === 'expired') {
-        statusText = sub.status.charAt(0).toUpperCase() + sub.status.slice(1);
+      // Subscription is canceled
+      else if (sub.status === 'canceled') {
+        statusText = 'Canceled';
         statusClass = 'inactive';
-        document.getElementById('no-subscription').style.display = 'none';
-        document.getElementById('active-subscription').style.display = 'block';
-        document.getElementById('sub-status').textContent = statusText;
+        document.getElementById('sub-status').textContent = 'Canceled';
         document.getElementById('sub-status').className = 'sub-status inactive';
-        
-        // Show upgrade button
-        const upgradeBtn = document.createElement('button');
-        upgradeBtn.className = 'btn-primary';
-        upgradeBtn.style.marginTop = '16px';
-        upgradeBtn.style.width = '100%';
-        upgradeBtn.textContent = '⚡ Reactivate Subscription';
-        upgradeBtn.onclick = () => activatePaidSubscription();
-        document.getElementById('active-subscription').appendChild(upgradeBtn);
+        document.getElementById('no-subscription').style.display = 'none';
+        document.getElementById('active-subscription').style.display = 'none';
+        document.getElementById('canceled-subscription').style.display = 'block';
       }
-
-      if (statusText && !document.getElementById('sub-status').textContent) {
-        document.getElementById('sub-status').textContent = statusText;
-        document.getElementById('sub-status').className = `sub-status ${statusClass}`;
+      // Other inactive states
+      else {
+        statusText = 'Not Subscribed';
+        statusClass = 'inactive';
+        document.getElementById('sub-status').textContent = 'Not Subscribed';
+        document.getElementById('sub-status').className = 'sub-status inactive';
+        document.getElementById('no-subscription').style.display = 'block';
+        document.getElementById('active-subscription').style.display = 'none';
+        document.getElementById('canceled-subscription').style.display = 'none';
       }
+    } else {
+      // No subscription record at all
+      document.getElementById('sub-status').textContent = 'Not Subscribed';
+      document.getElementById('sub-status').className = 'sub-status inactive';
+      document.getElementById('no-subscription').style.display = 'block';
+      document.getElementById('active-subscription').style.display = 'none';
+      document.getElementById('canceled-subscription').style.display = 'none';
     }
 
     // Load purchased products
@@ -417,7 +437,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 24px;background:r
     const handler = PaystackPop.setup({
       key: PAYSTACK_PUBLIC_KEY,
       email: user.email,
-      amount: 1000 * 100, // KES 1000 in cents/kobo
+      amount: 2999 * 100, // KES 2,999 in cents/kobo
       currency: 'KES',
       plan: SUBSCRIPTION_PLAN_CODE,
       ref: '' + Math.floor((Math.random() * 1000000000) + 1),

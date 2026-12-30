@@ -40,7 +40,7 @@ serve(async (req) => {
     // Generate signed URL for the file in storage
     const { data: signedUrlData, error: signedUrlError } = await supabase
       .storage
-      .from('products')
+      .from('digital-products')
       .createSignedUrl(product.file_path || `${productId}.pdf`, 3600) // 1 hour expiry
 
     if (signedUrlError) {

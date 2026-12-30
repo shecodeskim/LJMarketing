@@ -350,7 +350,7 @@ footer{background:var(--black);padding:48px 0 24px;border-top:1px solid rgba(201
         <div class="hs-num">03</div>
         <div class="hs-icon" aria-hidden="true">📧</div>
         <div class="hs-title">Instant Delivery</div>
-        <div class="hs-desc">Your product is delivered instantly to your email. Start using it immediately.</div>
+        <div class="hs-desc">Your product is delivered instantly to your email. You can also find the product in your Account page once purchased. Start using it immediately.</div>
       </div>
     </div>
   </div>
@@ -729,53 +729,28 @@ async function initiateSubscription() {
 
 async function verifyTokenization(reference, userId, email) {
   try {
-    // Verify the transaction with Paystack to get customer code and authorization code
-    // SECURITY NOTE: This should call a Supabase Edge Function instead of direct API call
-    // The Edge Function will use PAYSTACK_SECRET_KEY from environment variables
-    const PAYSTACK_SECRET_KEY = 'PAYSTACK_SECRET_KEY'; // Replace with Edge Function call
-    const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-      method: 'GET',
+    // Call Edge Function to verify tokenization and record subscription
+    const processResponse = await fetch('https://wzjxazdksgjrhjycocpw.supabase.co/functions/v1/verify-tokenization', {
+      method: 'POST',
       headers: {
-        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
+        'Authorization': `Bearer ${sb.auth.session()?.access_token}`,
         'Content-Type': 'application/json'
-      }
+      },
+      body: JSON.stringify({
+        reference: reference,
+        userId: userId,
+        email: email
+      })
     });
 
-    const verifyData = await verifyResponse.json();
+    const processData = await processResponse.json();
 
-    if (verifyData.status && verifyData.data) {
-      const customerCode = verifyData.data.customer.customer_code;
-      const authorizationCode = verifyData.data.authorization.authorization_code;
-
-      // Calculate trial end date (30 days from now)
-      const trialEndDate = new Date();
-      trialEndDate.setDate(trialEndDate.getDate() + 30);
-
-      // Record subscription in Supabase with trial status and authorization codes
-      const { error: subscriptionError } = await sb
-        .from('subscriptions')
-        .upsert({
-          user_id: userId,
-          status: 'trialing',
-          trial_ends_at: trialEndDate.toISOString(),
-          paystack_customer_code: customerCode,
-          paystack_authorization_code: authorization_code,
-          tokenization_reference: reference
-        }, {
-          onConflict: 'user_id'
-        });
-
-      if (subscriptionError) throw subscriptionError;
-
-      showToast('🎉 30-day free trial activated! Card tokenized. You will be billed KES 1,000/mo after trial ends.');
-      
-      // Redirect to account page
-      setTimeout(() => {
-        window.location.href = 'account.html';
-      }, 2000);
-    } else {
-      throw new Error('Transaction verification failed');
+    if (!processResponse.ok || !processData.success) {
+      throw new Error(processData.error || 'Tokenization failed');
     }
+
+    showToast('Subscription activated successfully! 30-day trial started.');
+    window.location.href = 'account.html';
 
   } catch (error) {
     console.error('Tokenization verification error:', error);
@@ -819,7 +794,7 @@ async function activatePaidSubscription() {
   const handler = PaystackPop.setup({
     key: PAYSTACK_PUBLIC_KEY,
     email: user.email,
-    amount: 1000 * 100, // KES 1000 in cents/kobo
+    amount: 2999 * 100, // KES 2,999 in cents/kobo
     currency: 'KES',
     plan: SUBSCRIPTION_PLAN_CODE,
     ref: '' + Math.floor((Math.random() * 1000000000) + 1),
@@ -934,8 +909,12 @@ async function initiatePayment(productId, productName, amount) {
       ]
     },
     callback: function(response) {
-      // Payment successful - verify and grant access
-      verifyPayment(response.reference, productId, productName, amount, user.id);
+      // Payment successful - webhook will handle verification and delivery
+      showToast('Payment successful! Check your email for the product download link.');
+      // Redirect to account page after 3 seconds
+      setTimeout(() => {
+        window.location.href = 'account.html';
+      }, 3000);
     },
     onClose: function() {
       // Payment modal closed
@@ -944,87 +923,6 @@ async function initiatePayment(productId, productName, amount) {
   });
 
   handler.openIframe();
-}
-
-async function verifyPayment(reference, productId, productName, amount, userId) {
-  try {
-    // Verify the transaction with Paystack
-    // SECURITY NOTE: This should call a Supabase Edge Function instead of direct API call
-    // The Edge Function will use PAYSTACK_SECRET_KEY from environment variables
-    const PAYSTACK_SECRET_KEY = 'PAYSTACK_SECRET_KEY'; // Replace with Edge Function call
-    const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    const verifyData = await verifyResponse.json();
-
-    if (verifyData.status && verifyData.data.status === 'success') {
-      // Record payment in Supabase with new schema
-      const { data: payment, error: paymentError } = await sb
-        .from('payments')
-        .insert({
-          user_id: userId,
-          reference: reference,
-          amount_kes: amount,
-          channel: verifyData.data.channel || 'card',
-          status: 'success'
-        })
-        .select()
-        .single();
-
-      if (paymentError) throw paymentError;
-
-      // Grant product access
-      const { error: purchaseError } = await sb
-        .from('product_purchases')
-        .insert({
-          user_id: userId,
-          product_id: productId,
-          product_name: productName,
-          payment_id: payment.id,
-          access_granted: true
-        });
-
-      if (purchaseError) throw purchaseError;
-
-      // Call Edge Function to deliver product via email
-      const { data: { user } } = await sb.auth.getUser();
-      try {
-        await fetch('https://wzjxazdksgjrhjycocpw.supabase.co/functions/v1/deliver-product', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${sb.auth.session()?.access_token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            userId: userId,
-            productId: productId,
-            productName: productName,
-            userEmail: user.email
-          })
-        });
-      } catch (emailError) {
-        console.log('Email delivery failed (non-critical):', emailError);
-      }
-
-      showToast('Payment successful! Product delivered to your email.');
-      
-      // Redirect to account page to view purchased products
-      setTimeout(() => {
-        window.location.href = 'account.html';
-      }, 2000);
-    } else {
-      throw new Error('Payment verification failed');
-    }
-
-  } catch (error) {
-    console.error('Payment verification error:', error);
-    showToast('Payment verification failed. Please contact support.');
-  }
 }
 
 /* ═══════════════════════════════════════
